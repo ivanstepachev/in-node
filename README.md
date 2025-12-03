@@ -16,7 +16,7 @@ CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags="-s -w" -o agent-arm64 .
 
 ## Configuration
 
-The agent looks for `agent.yml` next to the binary by default. Override the location with `./agent -config /path/to/agent.yml`.
+The agent looks for `config.yaml` next to the binary by default. Override the location only when the file lives elsewhere: `./agent -config /path/to/config.yaml`.
 
 ```yaml
 server_id: "460"
@@ -40,10 +40,21 @@ logging:
   level: "info"
 ```
 
-If `agent.yml` is missing the agent falls back to safe defaults (`server_id=local`, `backend_url=http://127.0.0.1:9000`, 5 s interval, and the skip list above).
+If `config.yaml` is missing the agent falls back to safe defaults (`server_id=local`, `backend_url=http://127.0.0.1:9000`, 5 s interval, and the skip list above).
 
 ## Runtime behaviour
 
 - Reads `/proc/stat`, `/proc/net/dev`, `/proc/softirqs`.
-- Posts JSON metrics to `<backend_url>/agent/metrics` every `interval_seconds` with a 3× retry (500 ms back-off).
+- Detects the public `server_ip` once via `https://api.ipify.org` and includes it in every payload.
+- Posts JSON metrics to `<backend_url>/agent/metrics` every `interval_seconds` with a 3× retry (500 ms back-off). Metrics are rounded in-flight (CPU/softirq: 0.1%, bandwidth: 0.01 Mbps).
 - Logs in plain text via `stdout`, with panic recovery and graceful shutdown on `SIGINT`/`SIGTERM`.
+
+## Systemd install
+
+Run the helper script as root to copy the binary, config, and set up the service:
+
+```bash
+sudo ./install.sh ./agent ./config.yaml
+```
+
+This installs the binary to `/usr/local/bin/in-agent`, the config to `/etc/innode/config.yaml`, writes `/etc/systemd/system/innode-agent.service`, runs `systemctl daemon-reload`, and enables+starts the service. Rerun the script after upgrading the binary/config.

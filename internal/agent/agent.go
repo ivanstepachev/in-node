@@ -14,6 +14,7 @@ import (
 
 	"innode/internal/collectors"
 	"innode/internal/config"
+	"innode/internal/util"
 )
 
 const (
@@ -26,6 +27,7 @@ const (
 // MetricsPayload matches the backend contract.
 type MetricsPayload struct {
 	ServerID     string  `json:"server_id"`
+	ServerIP     string  `json:"server_ip"`
 	CPUIdle      float64 `json:"cpu_idle"`
 	BandwidthIn  float64 `json:"bw_in_mbps"`
 	BandwidthOut float64 `json:"bw_out_mbps"`
@@ -43,9 +45,10 @@ type Agent struct {
 	client   *http.Client
 	endpoint string
 	interval time.Duration
+	serverIP string
 }
 
-func New(cfg config.Config, logger *slog.Logger) *Agent {
+func New(cfg config.Config, logger *slog.Logger, serverIP string) *Agent {
 	baseURL := strings.TrimSuffix(cfg.BackendURL, "/")
 	endpoint := baseURL + "/agent/metrics"
 
@@ -58,6 +61,7 @@ func New(cfg config.Config, logger *slog.Logger) *Agent {
 		client:   &http.Client{Timeout: httpTimeout},
 		endpoint: endpoint,
 		interval: cfg.Interval,
+		serverIP: serverIP,
 	}
 }
 
@@ -121,8 +125,14 @@ func (a *Agent) collectMetrics() (MetricsPayload, bool, error) {
 		return payload, false, err
 	}
 
+	cpuIdle = util.Round(cpuIdle, 1)
+	bwIn = util.Round(bwIn, 2)
+	bwOut = util.Round(bwOut, 2)
+	softirqLoad = util.Round(softirqLoad, 1)
+
 	payload = MetricsPayload{
 		ServerID:     a.cfg.ServerID,
+		ServerIP:     a.serverIP,
 		CPUIdle:      cpuIdle,
 		BandwidthIn:  bwIn,
 		BandwidthOut: bwOut,
