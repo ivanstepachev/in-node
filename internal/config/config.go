@@ -58,7 +58,7 @@ func Default() Config {
 			},
 		},
 		Logging: LoggingConfig{
-			Level: "info",
+			Level: "error",
 		},
 	}
 }

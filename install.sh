@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SERVICE_NAME="innode-agent"
+SERVICE_NAME="in-agent"
 BIN_DEST="/usr/local/bin/in-agent"
-CONFIG_DEST="/etc/innode/config.yaml"
+CONFIG_DEST="/etc/in-agent/config.yaml"
 UNIT_PATH="/etc/systemd/system/${SERVICE_NAME}.service"
 
 BIN_SOURCE="${1:-./in-agent}"

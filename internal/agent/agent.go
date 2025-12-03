@@ -67,14 +67,14 @@ func New(cfg config.Config, logger *slog.Logger, serverIP string) *Agent {
 
 // Run starts the metric collection loop until the context is cancelled.
 func (a *Agent) Run(ctx context.Context) error {
-	a.logger.Info("Agent started", "interval", a.interval)
+	a.logger.Debug("Agent started", "interval", a.interval)
 	ticker := time.NewTicker(a.interval)
 	defer ticker.Stop()
 
 	for {
 		select {
 		case <-ctx.Done():
-			a.logger.Info("Agent stopped")
+			a.logger.Debug("Agent stopped")
 			return nil
 		case <-ticker.C:
 			a.runOnce(ctx)
@@ -103,7 +103,7 @@ func (a *Agent) runOnce(ctx context.Context) {
 	}
 
 	if err := a.sendWithRetry(ctx, payloadBytes); err != nil {
-		a.logger.Warn("metrics delivery failed", "error", err)
+		a.logger.Error("metrics delivery failed", "error", err)
 	}
 }
 
@@ -160,7 +160,7 @@ func (a *Agent) sendWithRetry(ctx context.Context, payload []byte) error {
 
 		if err == nil && resp.StatusCode >= 200 && resp.StatusCode < 300 {
 			if duration := time.Since(start); duration > postWarningDuration {
-				a.logger.Warn("slow metrics POST", "duration", duration)
+				a.logger.Debug("slow metrics POST", "duration", duration)
 			} else {
 				a.logger.Debug("metrics sent", "attempt", attempt)
 			}
@@ -171,7 +171,7 @@ func (a *Agent) sendWithRetry(ctx context.Context, payload []byte) error {
 			err = fmt.Errorf("unexpected status %d", resp.StatusCode)
 		}
 		lastErr = err
-		a.logger.Warn("metrics POST attempt failed", "attempt", attempt, "error", err)
+		a.logger.Debug("metrics POST attempt failed", "attempt", attempt, "error", err)
 
 		select {
 		case <-ctx.Done():

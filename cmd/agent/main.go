@@ -30,7 +30,7 @@ func main() {
 	flag.StringVar(&configPath, "config", defaultConfigName, "Path to agent configuration file")
 	flag.Parse()
 
-	logger := newLogger("info")
+	logger := newLogger("error")
 	defer func() {
 		recoverAndLog(logger)
 	}()
@@ -41,7 +41,7 @@ func main() {
 		os.Exit(1)
 	}
 	if usedDefault {
-		logger.Warn("config file not found, using defaults", "path", configPath)
+		logger.Error("config file not found, using defaults", "path", configPath)
 	}
 
 	if lvl := cfg.Logging.Level; lvl != "" {
@@ -94,26 +94,26 @@ func detectServerIP(logger *slog.Logger) string {
 	client := &http.Client{Timeout: publicIPTimeout}
 	resp, err := client.Get(publicIPEndpoint)
 	if err != nil {
-		logger.Warn("failed to determine public IP", "error", err)
+		logger.Error("failed to determine public IP", "error", err)
 		return ""
 	}
 	defer resp.Body.Close()
 
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		logger.Warn("failed to read public IP response", "error", err)
+		logger.Error("failed to read public IP response", "error", err)
 		return ""
 	}
 
 	ip := strings.TrimSpace(string(body))
 	if ip == "" {
-		logger.Warn("public IP response empty")
+		logger.Error("public IP response empty")
 		return ""
 	}
 	if net.ParseIP(ip) == nil {
-		logger.Warn("invalid public IP response", "response", ip)
+		logger.Error("invalid public IP response", "response", ip)
 		return ""
 	}
-	logger.Info("detected public IP", "server_ip", ip)
+	logger.Debug("detected public IP", "server_ip", ip)
 	return ip
 }
